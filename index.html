@@ -414,7 +414,7 @@ const SVG = {
   tractor: (o = {}) => `<svg viewBox="-104 -82 144 88" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">${ART.tractor({ body: o.body, rim: o.rim, on: { remolque: true } })}</svg>`,
 };
 
-// =================== Datos de ejemplo (solo en este dispositivo) ===================
+// =================== Datos iniciales (solo en este dispositivo) ===================
 const KINDS = { rutina: "Rutina", terapia: "Terapia", cole: "Cole", autonomia: "Autonomía", reto: "Reto especial" };
 const PICTOS = ["👕", "🥣", "🪥", "🎒", "✏️", "🗣️", "🛁", "👟", "🧸", "📖", "💧", "💇", "🥦", "🚽", "🛏️", "🙋"];
 const HELP = { solo: "Solo", palabra: "Con ayuda de palabra", fisica: "Con ayuda física" };
@@ -1126,8 +1126,8 @@ function renderAdult() {
       const n = t.log.length;
       return `<div class="bar-row"><span>${t.p} ${esc(t.title)}</span><div class="bar" role="img" aria-label="${c.solo} solo, ${c.palabra} con ayuda de palabra, ${c.fisica} con ayuda física"><i style="width:${(c.solo / n) * 100}%;background:#4e8f58"></i><i style="width:${(c.palabra / n) * 100}%;background:#efc25a"></i><i style="width:${(c.fisica / n) * 100}%;background:#b8604a"></i></div></div>`;
     }).join("");
-    body = `<h3>Ayuda que necesita en cada tarea (esta semana, ejemplo)</h3><div class="legend"><span><i style="background:#4e8f58"></i>Solo</span><span><i style="background:#efc25a"></i>Ayuda de palabra</span><span><i style="background:#b8604a"></i>Ayuda física</span></div><div class="bars">${rows}</div>
-      <h3>Cómo se ha sentido</h3><div class="day-list">${S.moods.slice(-6).reverse().map((m) => `<div class="day-item"><span style="font-size:28px">${m.m}</span><div class="t">${esc(m.w)}<small>${esc(m.t)}</small></div></div>`).join("")}</div>
+    body = `<h3>Ayuda que necesita en cada tarea</h3><div class="legend"><span><i style="background:#4e8f58"></i>Solo</span><span><i style="background:#efc25a"></i>Ayuda de palabra</span><span><i style="background:#b8604a"></i>Ayuda física</span></div><div class="bars">${rows || '<p class="small" style="margin:0">Todavía no hay datos. Saldrán aquí al confirmar tareas en «Hoy».</p>'}</div>
+      <h3>Cómo se ha sentido</h3><div class="day-list">${S.moods.length ? "" : '<p class="small" style="margin:0">Todavía no ha dicho cómo se siente (botón «¿Cómo estoy?»).</p>'}${S.moods.slice(-6).reverse().map((m) => `<div class="day-item"><span style="font-size:28px">${m.m}</span><div class="t">${esc(m.w)}<small>${esc(m.t)}</small></div></div>`).join("")}</div>
       <h3>Aprender (aciertos a la primera)</h3><div class="day-list">${[["🌍", "Idiomas", Object.values(S.lang.hits).reduce((a, b) => a + b, 0)], ["🗺️", "Geografía", S.study.geo.hits], ["🔢", "Mates", S.study.mates.hits]].map(([e, n, h]) => `<div class="day-item"><span style="font-size:26px">${e}</span><div class="t">${n}<small>${h} aciertos a la primera</small></div></div>`).join("")}</div>
       <p class="small">Ha pedido un descanso ${S.breaks} ${S.breaks === 1 ? "vez" : "veces"}. Pedir un descanso también es un logro.</p>`;
   } else {
@@ -1149,7 +1149,7 @@ function renderAdult() {
       ${S.settings.pin === DEFAULT_PIN ? `<p class="small" style="margin:0">Ahora se usa el PIN de fábrica (${DEFAULT_PIN}). Mejor cámbialo por uno que el niño no conozca.</p>` : ""}
       <label class="switch">Animaciones<input type="checkbox" id="sAnim" ${S.settings.anim ? "checked" : ""}></label>
       <button class="soft-btn" data-transition>Probar el aviso «en 5 minutos»</button>
-      <button class="soft-btn" data-reset>Volver a los datos de ejemplo</button></div>`;
+      <button class="soft-btn" data-reset>Empezar de cero (borra todo lo de este aparato)</button></div>`;
   }
   return `<section class="card adult-panel" aria-labelledby="adT"><div class="row" style="justify-content:space-between"><h2 id="adT">Panel de adultos</h2><button class="soft-btn" data-exit>Volver a la vista del niño</button></div>
     <p class="small">Estás como <b>${esc(S.actor)}</b> (cámbialo en Ajustes). Solo los adultos ven esta parte.</p>
@@ -1776,7 +1776,11 @@ document.addEventListener("click", (e) => {
   if (d.later) { const t = S.tasks.find((x) => x.id === d.later); t.status = "later"; save(); render(); toast("Queda para otro momento, no pasa nada"); return; }
   if (d.deliver) { const g = S.goals.find((x) => x.id === d.deliver); S.album.push({ title: g.title, e: g.e }); S.goals = S.goals.filter((x) => x !== g); save(); render(); toast("Premio entregado y guardado en su álbum"); return; }
   if ("transition" in d) { const n = nowTask(); S._transition = n ? n.title : "baño"; adult = false; view = "hoy"; render(); setTimeout(() => { S._transition = null; if (!adult && view === "hoy") render(); }, 9000); return; }
-  if ("reset" in d) { S = seed(); save(); render(); toast("Datos de ejemplo restaurados"); return; }
+  if ("reset" in d) {
+    // Hay que pulsar dos veces para no borrar los datos sin querer
+    if (!d.sure) { d.sure = "1"; const t = b.textContent; b.textContent = "¿Seguro? Pulsa otra vez para borrarlo todo"; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = t; } }, 4000); return; }
+    S = seed(); save(); render(); toast("Todo borrado: empezamos de cero"); return;
+  }
   const pick = e.target.closest("#tPicto button");
   if (pick) { for (const x of document.querySelectorAll("#tPicto button")) x.setAttribute("aria-pressed", x === pick); }
 });
