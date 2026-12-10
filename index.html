@@ -431,31 +431,26 @@ const VIDEOS_DEMO = [
 const ytId = (u) => (String(u).match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/) || String(u).match(/^([\w-]{11})$/) || [])[1] || null;
 const ytUrl = (id) => `https://www.youtube.com/watch?v=${id}`;
 const DEFAULT_PIN = "5678"; // PIN de adultos de fábrica; se cambia en Ajustes
+// Si cambia este número, todos los aparatos empiezan de cero la próxima vez que abran la app
+const RESET = 2; // 2 = inicio de la prueba con la familia (todo a cero, Mi día vacío)
 function seed() {
   return {
-    v: 1, name: "", actor: "Mamá",
+    v: 1, reset: RESET, name: "", actor: "Mamá",
     settings: { sound: false, voice: true, anim: true, hardDay: false, autoRead: true, voiceName: "", rate: 0.82, songChance: 0.25, mathMax: 10, geoLevel: "facil", pin: DEFAULT_PIN },
     tractor: { body: "#b8604a", rim: "#efc25a", owned: [], on: {} },
     harvested: null,
-    cheese: 12, earned: 26, board: 3, boardSize: 5,
+    cheese: 0, earned: 0, board: 0, boardSize: 5,
     boardPrize: { title: "Ver un vídeo de elefantes", e: "🐘" },
     // Vídeos que los adultos han revisado. Al llenar el tablero se gana uno; sale uno al azar
     // y, de vez en cuando, la canción del reloj (Hickory Dickory Dock).
-    videoTickets: 1, lastVideo: null, tourDone: false,
+    videoTickets: 0, lastVideo: null, tourDone: false,
     // Idiomas: idioma elegido, modo de juego, aciertos a la primera por idioma (cada 5, un quesito)
     lang: { cur: "en", mode: "aprender", focus: "elephant", hits: {}, pts: 0 },
     // Geografía y Mates: tema elegido y aciertos a la primera (cada 5, un quesito)
     study: { geo: { topic: "mezcla", hits: 0 }, mates: { topic: "mezcla", hits: 0 }, pts: 0 },
     videos: VIDEOS_DEMO.map((v) => ({ ...v })),
-    tasks: [
-      { id: "t1", time: "08:00", title: "Vestirse", p: "👕", kind: "rutina", q: 2, by: "Mamá", crit: "Se pone la ropa preparada en la silla.", status: "done", help: "palabra", essential: true },
-      { id: "t2", time: "08:20", title: "Desayunar", p: "🥣", kind: "rutina", q: 1, by: "Papá", crit: "Desayuna sentado en la mesa.", status: "done", help: "solo", essential: true },
-      { id: "t3", time: "08:40", title: "Lavarse los dientes", p: "🪥", kind: "rutina", q: 2, by: "Mamá", crit: "2 minutos con el temporizador, arriba y abajo.", status: "pending", essential: true, steps: [["🧴", "Pasta"], ["⬆️", "Arriba"], ["⬇️", "Abajo"], ["💧", "Enjuagar"]] },
-      { id: "t4", time: "08:50", title: "Preparar la mochila", p: "🎒", kind: "cole", q: 2, by: "Mamá", crit: "Mete el estuche y la agenda.", status: "pending" },
-      { id: "t5", time: "17:00", title: "Deberes 10 minutos", p: "✏️", kind: "cole", q: 3, by: "Papá", crit: "10 minutos sentado con la ficha del día.", status: "pending" },
-      { id: "t6", time: "18:00", title: "Pedir ayuda con una frase", p: "🗣️", kind: "terapia", q: 3, by: "Terapeuta", crit: "Dice «ayúdame, por favor» o usa su tarjeta de ayuda.", status: "pending" },
-      { id: "t7", time: "20:30", title: "Baño", p: "🛁", kind: "rutina", q: 2, by: "Papá", crit: "Entra en la bañera con el aviso del reloj.", status: "pending", essential: true },
-    ],
+    // Mi día empieza vacío: la familia añade las tareas en Adultos › Tareas
+    tasks: [],
     shop: [
       { id: "pollito", name: "Pollito", e: "🐤", cost: 4 },
       { id: "sombrero", name: "Sombrero para el elefante", e: "🎩", cost: 5 },
@@ -465,20 +460,19 @@ function seed() {
       { id: "caballo", name: "Caballo", e: "🐴", cost: 8 },
       { id: "mama", name: "Mamá elefante", e: "🐘", cost: 15 },
     ],
-    owned: ["pollito", "vaca", "oveja"],
-    goals: [
-      { id: "g1", title: "Ir a ver tractores al campo", e: "🚜", goal: 40, start: 0, by: "Papá" },
-      { id: "g2", title: "Visita a la granja-escuela", e: "🐐", goal: 80, start: 0, by: "Terapeuta" },
-    ],
-    album: [{ title: "Helado de fresa", e: "🍓" }],
-    moods: [{ t: "Ayer 18:10", m: "😟", w: "nervioso" }, { t: "Hoy 08:05", m: "🙂", w: "contento" }],
-    breaks: 1,
+    owned: [],
+    goals: [],
+    album: [],
+    moods: [],
+    breaks: 0,
   };
 }
 let S = load();
 function load() {
   try {
     const raw = localStorage.getItem("relojRaton.v1");
+    // Partidas de antes del último reinicio: se descartan y se empieza de cero
+    if (raw && JSON.parse(raw).reset !== RESET) { localStorage.removeItem("relojRaton.v1"); return seed(); }
     if (raw) {
       // Partidas guardadas con una versión anterior de la demo: se completan los datos nuevos
       const s = JSON.parse(raw), d = seed();
@@ -610,6 +604,7 @@ function clockSvg(sing) {
 function clockSay() {
   const l = todays().filter((t) => t.status !== "later");
   const d = l.filter((t) => t.status === "done").length;
+  if (!l.length) return "Hickory dickory dock. El ratón espera abajo del reloj.";
   return d >= l.length ? "Hickory dickory dock. ¡Dong! El ratón ha llegado arriba del reloj." : `Hickory dickory dock. El ratón sube por el reloj. Llevas ${d} tareas de ${l.length}.`;
 }
 function boardHtml() {
@@ -624,7 +619,9 @@ function renderHoy() {
   const now = nowTask(), next = nextTask();
   const p = progress();
   let main;
-  if (!now) {
+  if (!todays().length) {
+    main = `<div class="task-big" ${sayA("Todavía no hay tareas para hoy.")}><div class="elephant-buddy" style="width:140px;height:140px">${SVG.elephant()}</div><h3>Todavía no hay tareas</h3><p class="small">Un adulto las añade en 🔒 Adultos › Tareas.</p></div>`;
+  } else if (!now) {
     main = `<div class="task-big" ${sayA("¡Todo hecho por hoy! El ratón ha llegado arriba del reloj.")}><div class="elephant-buddy" style="width:140px;height:140px">${SVG.elephant("happy")}</div><h3>¡Todo hecho por hoy!</h3><p>El ratón ha llegado arriba del reloj.</p></div>`;
   } else {
     const waiting = now.status === "waiting";
@@ -650,12 +647,12 @@ function renderHoy() {
       <section class="card clock-card" aria-labelledby="clockT">
         <h2 id="clockT" class="label" style="font-family:var(--font-body)">Hickory Dickory Dock</h2>
         ${clockSvg()}
-        <div class="clock-note" ${sayA(clockSay())}>${p >= 1 ? "¡Dong! ¡Arriba del todo!" : `El ratón sube… ${Math.round(p * 100)} %`}</div>
+        <div class="clock-note" ${sayA(clockSay())}>${!todays().length ? "El ratón espera sus tareas" : p >= 1 ? "¡Dong! ¡Arriba del todo!" : `El ratón sube… ${Math.round(p * 100)} %`}</div>
       </section>
       <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
         <section class="card" aria-label="Primero y después"><div class="now-next">${main}${after}</div></section>
         <section class="card" aria-labelledby="boardT"><h2 id="boardT">Mi tablero de quesitos</h2>${boardHtml()}</section>
-        <section class="card" aria-labelledby="dayT"><h2 id="dayT">Mi día</h2><div class="day-list">${list}</div></section>
+        <section class="card" aria-labelledby="dayT"><h2 id="dayT">Mi día</h2><div class="day-list">${list || '<p class="small" style="margin:0">Aquí saldrán las tareas del día.</p>'}</div></section>
       </div>
     </div>`;
 }
@@ -667,7 +664,7 @@ function header() {
       <div class="hello" ${sayA(`¡Hola${nm()}! Tu elefante está contigo`)}><h1>¡Hola${esc(nm())}!</h1><div class="sub">Tu elefante está contigo</div></div>
       <button class="calm-btn" data-calm>${SVG.elephant()}<span>Necesito un descanso</span></button>
     </header>
-    <div class="row" style="justify-content:space-between"><button class="soft-btn" data-mood>¿Cómo estoy?</button><span class="demo-tag">Demo · datos de ejemplo</span></div>`;
+    <div class="row" style="justify-content:space-between"><button class="soft-btn" data-mood>¿Cómo estoy?</button></div>`;
 }
 // =================== La granja animada (dibujos propios, en perspectiva) ===================
 // Suelo en rombo: x e y van de 0 a 10 «baldosas». P() pasa de la granja a la pantalla.
@@ -1144,7 +1141,6 @@ function renderAdult() {
         <label style="flex:1">Velocidad<select id="sRate">${[["0.72", "Muy despacio"], ["0.82", "Despacio"], ["0.92", "Normal"]].map(([v, n]) => `<option value="${v}" ${Number(v) === S.settings.rate ? "selected" : ""}>${n}</option>`).join("")}</select></label></div>
       <button class="soft-btn" data-voicetest>🔊 Probar la voz</button>
       <p class="small" style="margin:0">Las voces que pone «Natural» u «Online» (Edge, Android con Google) suenan mucho menos robóticas. En la app real se podrá grabar la voz de mamá o papá.</p>
-      <button class="soft-btn" data-tdemo>Demo: marcar hechas las tareas de hoy (para ver la cosecha)</button>
       <label class="switch">Sonidos (empiezan apagados)<input type="checkbox" id="sSound" ${S.settings.sound ? "checked" : ""}></label>
       <label>Mates: números hasta<select id="sMathMax">${[10, 20, 100].map((n) => `<option value="${n}" ${n === S.settings.mathMax ? "selected" : ""}>${n}${n === 10 ? " (para empezar)" : ""}</option>`).join("")}</select></label>
       <label>Geografía: países<select id="sGeo"><option value="facil" ${S.settings.geoLevel === "facil" ? "selected" : ""}>Los más conocidos</option><option value="todos" ${S.settings.geoLevel === "todos" ? "selected" : ""}>Todos</option></select></label>
