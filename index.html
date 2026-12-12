@@ -118,6 +118,8 @@ body.no-anim .song-lines li, body.no-anim .song-dong { opacity: 1; }
 .opt.no { opacity: 0.3; }
 .opt.yes { border-color: var(--ok); background: #e2f0e3; }
 .win.miss { background: #eef3fb; }
+.view-banda { position: sticky; top: 0; z-index: 60; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 12px; padding: 8px 12px; border-radius: var(--r); background: #2f4a6d; color: #fff; font-weight: 700; font-size: 14px; }
+.view-banda .soft-btn { min-height: 40px; color: #23324a; background: #fff; }
 .xmas-card { background: linear-gradient(135deg, #fff 60%, #fde8e8); }
 .xm-to { gap: 8px; margin: 8px 0; align-items: center; flex-wrap: wrap; }
 .xm-h3 { margin: 16px 0 8px; font-size: 18px; }
@@ -134,8 +136,9 @@ body.no-anim .song-lines li, body.no-anim .song-dong { opacity: 1; }
 .xm-g.has { border-color: var(--ok); background: #e9f5ea; }
 .xm-ge { font-size: 38px; line-height: 1.1; }
 .xm-ok { position: absolute; top: 6px; right: 8px; color: var(--ok); font-size: 18px; }
-.xm-own { margin-top: 16px; display: flex; flex-direction: column; gap: 6px; font-weight: 700; }
-.xm-own input { flex: 1 1 180px; min-width: 0; font: inherit; padding: 12px; border-radius: 12px; border: 2px solid #ddd6c8; }
+.xm-own { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; font-weight: 700; padding: 12px; border-radius: var(--r); background: #f1f7ff; border: 2px solid #cfe0f5; }
+.xm-own .xm-h3 { margin: 0; }
+.xm-own input { flex: 1 1 200px; min-width: 0; font: inherit; font-size: 22px; padding: 14px; border-radius: 12px; border: 2px solid #b9cbe4; background: #fff; }
 .xletter { margin-top: 12px; padding: 22px 22px 16px; border-radius: var(--r); background: #fffdf6; border: 3px dashed #d9534f; font-size: 19px; line-height: 1.5; }
 .xletter p { margin: 0 0 8px; }
 .xl-g { font-family: var(--font-display); font-size: 26px; color: #b33a36; }
@@ -917,11 +920,12 @@ function seed() {
   };
 }
 let S = load();
-function load() {
+addApGoals(S); // también en una tablet nueva
+function load(ext) {
   try {
-    const raw = localStorage.getItem("relojRaton.v1");
+    const raw = ext !== undefined ? ext : localStorage.getItem("relojRaton.v1");
     // Partidas de antes del último reinicio: se descartan y se empieza de cero
-    if (raw && JSON.parse(raw).reset !== RESET) { localStorage.removeItem("relojRaton.v1"); return seed(); }
+    if (raw && JSON.parse(raw).reset !== RESET) { if (ext === undefined) localStorage.removeItem("relojRaton.v1"); return seed(); }
     if (raw) {
       // Partidas guardadas con una versión anterior de la demo: se completan los datos nuevos
       const s = JSON.parse(raw), d = seed();
@@ -940,6 +944,8 @@ function load() {
       // «Ir al cole» solo de lunes a viernes (se puede cambiar en Adultos › Tareas); antes de añadir el día básico
       if (!s.coleDays) { s.tasks.forEach((t) => { if (/^ir al cole$/i.test(String(t.title).trim()) && !Array.isArray(t.days)) t.days = [1, 2, 3, 4, 5]; }); s.coleDays = 1; }
       if (!s.basicDay) addBasicDay(s);
+      if (!Array.isArray(s.goals)) s.goals = [];
+      addApGoals(s);
       if (!Array.isArray(s.videos)) { s.videos = d.videos; s.videoTickets = d.videoTickets; s.lastVideo = null; }
       return s;
     }
@@ -1007,6 +1013,7 @@ function restoreApply() {
   toast("Copia recuperada");
 }
 function save() {
+  if (VIEW) return;
   try { localStorage.setItem("relojRaton.v1", JSON.stringify(S)); } catch {}
 }
 
@@ -1210,6 +1217,18 @@ function renderHoy() {
 // Nombre del niño para saludos: ", Nombre" o nada si no se ha puesto
 const nm = () => (S.name ? `, ${S.name}` : "");
 // Felicitaciones dirigidas a él: «¡Muy bien!» → «¡Muy bien, Yeiden!» (el nombre solo está en este aparato)
+// Quesitos ganados en Aprender (para los premios grandes que cuentan solo Aprender). Empieza a contar el 12/12/2026.
+const apGain = (n) => { S.apEarned = (S.apEarned || 0) + n; };
+// Lo que lleva un premio grande: todos los quesitos (S.earned) o solo los de Aprender (g.src === "aprender")
+const goalHave = (g) => Math.max(0, (g.src === "aprender" ? S.apEarned || 0 : S.earned) - (g.start || 0));
+// Premios grandes pedidos por la familia (12/12/2026): cuentan solo los quesitos de Aprender, uno detrás de otro
+function addApGoals(s) {
+  if (s.goalsAp1) return;
+  s.goalsAp1 = 1;
+  const st = s.apEarned || 0;
+  s.goals.push({ id: "gPoema", title: "Ir al Poema del Mar", e: "🐠", goal: 100, start: st, by: "la familia", src: "aprender" });
+  s.goals.push({ id: "gLoro", title: "Ir al Loro Parque", e: "🦜", goal: 250, start: st, by: "la familia", src: "aprender" });
+}
 const praiseN = (p) => (S.name ? p.replace(/!$/, `${nm()}!`) : p);
 function header() {
   return `<header class="top">
@@ -3048,10 +3067,10 @@ function renderGranja() {
 }
 function renderPremios() {
   const goals = S.goals.map((g) => {
-    const have = Math.min(g.goal, S.earned - g.start);
+    const have = Math.min(g.goal, goalHave(g)), ap = g.src === "aprender" ? " de Aprender" : "";
     const pct = Math.max(0, have / g.goal);
-    const gSay = have >= g.goal ? `${g.title}. ¡Lo has conseguido! Pídeselo a mamá o papá.` : `${g.title}. Llevas ${have} quesitos de ${g.goal}. Te faltan ${g.goal - have}.`;
-    return `<div class="goal" ${sayA(gSay)}><div class="photo" aria-hidden="true">${g.e}</div><div style="min-width:0"><h3>${esc(g.title)}</h3><div class="small">${have} de ${g.goal} quesitos · lo puso ${esc(g.by)}</div>
+    const gSay = have >= g.goal ? `${g.title}. ¡Lo has conseguido! Pídeselo a mamá o papá.` : `${g.title}. Llevas ${have} quesitos${ap} de ${g.goal}. Te faltan ${g.goal - have}.`;
+    return `<div class="goal" ${sayA(gSay)}><div class="photo" aria-hidden="true">${g.e}</div><div style="min-width:0"><h3>${esc(g.title)}</h3><div class="small">${have} de ${g.goal} quesitos${ap} · lo puso ${esc(g.by)}</div>
       <div class="track" role="img" aria-label="Llevas ${Math.round(pct * 100)} por ciento"><div class="road"></div><div class="fill" style="width:${pct * 100}%"></div><div class="rig" style="left:max(120px, ${pct * 100}%)">${SVG.tractor(S.tractor)}</div></div>
       ${have >= g.goal ? `<div class="row"><b>¡Lo has conseguido! Pídeselo a mamá o papá.</b></div>` : ""}</div></div>`;
   }).join("");
@@ -3084,7 +3103,8 @@ function renderAdult() {
   } else if (adultTab === "premios") {
     body = `<form class="form" id="goalForm" autocomplete="off"><h3>Nuevo premio del mundo real</h3>
       <label>Premio<input id="gTitle" maxlength="40" placeholder="Ir al zoo a ver elefantes" required></label>
-      <div class="row"><label style="flex:1">Imagen<select id="gE"><option>🐘</option><option>🚜</option><option>🦁</option><option>🍦</option><option>🎈</option><option>🧸</option></select></label><label style="flex:1">Quesitos para conseguirlo<input id="gGoal" type="number" min="5" max="200" value="30"></label></div>
+      <div class="row"><label style="flex:1">Imagen<select id="gE"><option>🐘</option><option>🚜</option><option>🦁</option><option>🍦</option><option>🎈</option><option>🧸</option><option>🐠</option><option>🦜</option><option>🏖️</option><option>🎢</option></select></label><label style="flex:1">Quesitos para conseguirlo<input id="gGoal" type="number" min="5" max="500" value="30"></label></div>
+      <label>Cuentan<select id="gSrc"><option value="todo">Todos los quesitos (tareas y Aprender)</option><option value="aprender">Solo los quesitos de Aprender</option></select></label>
       <div class="small">En la app real: con una foto del premio de verdad.</div>
       <button class="big-btn" type="submit">Añadir premio</button></form>
       <h3 style="margin-top:12px">Vídeos de premio</h3>
@@ -3097,7 +3117,7 @@ function renderAdult() {
       <label>La canción del reloj sale<select id="sSong">${[["0", "Nunca"], ["0.25", "A veces (1 de cada 4)"], ["0.5", "A menudo (1 de cada 2)"]].map(([v, n]) => `<option value="${v}" ${Number(v) === S.settings.songChance ? "selected" : ""}>${n}</option>`).join("")}</select></label>
       <div class="row"><button class="soft-btn" data-videotest>▶ Probar: vídeo al azar</button><span class="small">Vídeos ganados sin ver: ${S.videoTickets || 0}</span></div>
       <h3 style="margin-top:12px">Tablero de quesitos</h3><p class="small">Al llenar ${S.boardSize} quesitos gana: ${esc(S.boardPrize.e)} ${esc(S.boardPrize.title)}.</p>
-      <h3>Entregar premios</h3>${S.goals.map((g) => { const done = S.earned - g.start >= g.goal; return `<div class="switch">${g.e} ${esc(g.title)} <span class="small">${Math.min(g.goal, S.earned - g.start)}/${g.goal}</span>${done ? `<button class="soft-btn" data-deliver="${g.id}">Marcar entregado</button>` : ""}</div>`; }).join("")}`;
+      <h3>Entregar premios</h3>${S.goals.map((g) => { const done = goalHave(g) >= g.goal; return `<div class="switch">${g.e} ${esc(g.title)} <span class="small">${Math.min(g.goal, S.earned - g.start)}/${g.goal}</span>${done ? `<button class="soft-btn" data-deliver="${g.id}">Marcar entregado</button>` : ""}</div>`; }).join("")}`;
   } else if (adultTab === "uso") {
     body = renderUso();
   } else if (adultTab === "progreso") {
@@ -3162,6 +3182,7 @@ function renderAdult() {
       <h3 style="margin:10px 0 0">🔀 Secciones que ve el niño</h3>
       <p class="small" style="margin:0">Apaga lo que todavía no quieras enseñarle o le distraiga. Lo que haya hecho en esa sección se guarda igual. «Hoy» siempre está.</p>
       ${SECTIONS.map((x) => `<label class="switch">${x.name}<input type="checkbox" data-sec="${x.id}" ${secOn(x.id) ? "checked" : ""}></label>`).join("")}
+      ${syncHtml()}
       <h3 style="margin:10px 0 0">💾 Copia de seguridad</h3>
       <p class="small" style="margin:0">Todo (quesitos, tareas, granja, premios, ajustes y PIN) se guarda solo en este aparato. Haz una copia de vez en cuando y guárdala fuera (Drive, correo o WhatsApp a ti mismo). Última copia: <b>${S.lastBackup ? new Date(S.lastBackup).toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" }) : "nunca"}</b>.</p>
       <div class="row">
@@ -3255,7 +3276,7 @@ function render() {
   if (!adult && view !== "hoy" && !secOn(view)) view = "hoy";
   for (const b of document.querySelectorAll("#nav [data-view]")) b.hidden = !navShown(b.dataset.view);
   const app = $("#app");
-  app.innerHTML = (!adult && inAprender(view) ? '<div class="back-ap"><button class="soft-btn" data-view="aprender">← Aprender</button></div>' : "") + (adult ? renderAdult() : view === "granja" ? renderGranja() : view === "idiomas" ? renderIdiomas() : view === "aprender" ? renderAprender() : view === "cancion" ? (VM && VM.open ? renderVideo() : renderCancion()) : view === "geo" || view === "mates" ? renderStudy(view) : view === "premios" ? renderPremios() : view === "navidad" && secOn("navidad") ? renderNavidad() : renderHoy());
+  app.innerHTML = viewBanda() + (!adult && inAprender(view) ? '<div class="back-ap"><button class="soft-btn" data-view="aprender">← Aprender</button></div>' : "") + (adult ? renderAdult() : view === "granja" ? renderGranja() : view === "idiomas" ? renderIdiomas() : view === "aprender" ? renderAprender() : view === "cancion" ? (VM && VM.open ? renderVideo() : renderCancion()) : view === "geo" || view === "mates" ? renderStudy(view) : view === "premios" ? renderPremios() : view === "navidad" && secOn("navidad") ? renderNavidad() : renderHoy());
   const navView = inAprender(view) ? "aprender" : view;
   for (const b of document.querySelectorAll("#nav [data-view]")) b.setAttribute("aria-current", !adult && b.dataset.view === navView ? "page" : "false");
   cancelAnimationFrame(farmRAF);
@@ -3632,7 +3653,7 @@ function answer(k) {
       repasoDone();
       S.lang.hits[lang] = (S.lang.hits[lang] || 0) + 1;
       S.lang.pts = (S.lang.pts || 0) + 1;
-      if (S.lang.pts % 5 === 0) { S.cheese += 1; S.earned += 1; songEarn(); useLog("⭐", `5 aciertos más en ${(useWhere() || ["la app"])[0]}`); setTimeout(() => toast("¡5 aciertos! +1 quesito"), 900); }
+      if (S.lang.pts % 5 === 0) { S.cheese += 1; S.earned += 1; apGain(1); songEarn(); useLog("⭐", `5 aciertos más en ${(useWhere() || ["la app"])[0]}`); setTimeout(() => toast("¡5 aciertos! +1 quesito"), 900); }
     }
     save();
     render();
@@ -4059,7 +4080,7 @@ function studyAnswer(sub, k) {
     if (!q.wrong.length) {
       S.study[sub].hits++;
       S.study.pts++;
-      if (S.study.pts % 5 === 0) { S.cheese += 1; S.earned += 1; songEarn(); useLog("⭐", `5 aciertos más en ${(useWhere() || ["la app"])[0]}`); setTimeout(() => toast("¡5 aciertos! +1 quesito"), 900); }
+      if (S.study.pts % 5 === 0) { S.cheese += 1; S.earned += 1; apGain(1); songEarn(); useLog("⭐", `5 aciertos más en ${(useWhere() || ["la app"])[0]}`); setTimeout(() => toast("¡5 aciertos! +1 quesito"), 900); }
     }
     save();
     render();
@@ -4254,7 +4275,7 @@ function roundAnswer(k) {
 function roundEnd() {
   R.phase = "end";
   roundsToday++;
-  S.cheese += 1; S.earned += 1;
+  S.cheese += 1; S.earned += 1; apGain(1);
   S.study.rounds = (S.study.rounds || 0) + 1;
   songEarn(); useLog("🎯", `Ronda de ${R.mix ? "sorpresa" : (ROUND_SUBS.find(([id]) => id === R.sub) || [])[2] || R.sub} terminada · ${R.first || 0} de ${R.n} a la primera`); save(); playBonus();
   render();
@@ -4392,7 +4413,7 @@ function codeWin() {
   CG.star = loopsOn() ? CG.prog.length <= CG.bestC : expandProg(CG.prog).length === CG.best;
   if (!CG.custom) {
     c.wins++; c.level++; useLog("🎮", `Programa al ratón: nivel ${c.level - 1} superado`);
-    if (c.wins % 3 === 0) { S.cheese += 1; S.earned += 1; setTimeout(() => toast("¡3 niveles superados! +1 quesito"), 900); }
+    if (c.wins % 3 === 0) { S.cheese += 1; S.earned += 1; apGain(1); setTimeout(() => toast("¡3 niveles superados! +1 quesito"), 900); }
     if (c.level === 8) setTimeout(() => toast("¡Nuevo! 🔁 Repetir: una flecha varias veces"), 1800);
   }
   save(); chime("coin"); setTimeout(() => chime("hi"), 300);
@@ -4581,7 +4602,7 @@ function memWin() {
   const m = memData();
   MM.won = true; MM.star = MM.tries <= Math.round(MM.pairs * 1.5);
   m.wins++; m.level++; useLog("🎮", `Parejas: nivel ${m.level - 1} superado`);
-  if (m.wins % 3 === 0) { S.cheese += 1; S.earned += 1; setTimeout(() => toast("¡3 parejas completas! +1 quesito"), 900); }
+  if (m.wins % 3 === 0) { S.cheese += 1; S.earned += 1; apGain(1); setTimeout(() => toast("¡3 parejas completas! +1 quesito"), 900); }
   save(); chime("hi"); render();
   say(`¡Todas las parejas${nm()}!`, true);
 }
@@ -4636,7 +4657,7 @@ function ecTap(i) {
     EC.phase = "good"; EC.miss = 0; render();
     const len = EC.seq.length, e = echoData();
     const mk = EC.rev ? "r" + len : len;
-    if ([4, 6, 8, 10, 12].includes(len) && !e.ms.includes(mk)) { useLog("🎮", `Eco de la granja: recordó ${len}${EC.rev ? " al revés" : ""}`); e.ms.push(mk); S.cheese += 1; S.earned += 1; save(); setTimeout(() => toast(`¡Has recordado ${len}! +1 quesito`), 500); }
+    if ([4, 6, 8, 10, 12].includes(len) && !e.ms.includes(mk)) { useLog("🎮", `Eco de la granja: recordó ${len}${EC.rev ? " al revés" : ""}`); e.ms.push(mk); S.cheese += 1; S.earned += 1; apGain(1); save(); setTimeout(() => toast(`¡Has recordado ${len}! +1 quesito`), 500); }
     chime("coin"); say(["¡Muy bien!", "¡Eso es!", "¡Qué memoria!"][len % 3], true);
     EC.seq.push(Math.floor(Math.random() * EC.np));
     EC.t.push(setTimeout(ecShow, 1300));
@@ -4694,7 +4715,7 @@ function seqTap(j) {
     SQ.placed.push(j); SQ.wrongAt = null; chime("pop");
     if (SQ.placed.length === sq.s.length) {
       SQ.solved = true; songEarn(); useLog("🧩", `Historia ordenada: ${SEQS[SQ.i] ? SEQS[SQ.i].t : ""}`); playBonus(); S.study.seqs = (S.study.seqs || 0) + 1;
-      if (S.study.seqs % 3 === 0) { S.cheese += 1; S.earned += 1; setTimeout(() => toast("¡3 historias ordenadas! +1 quesito"), 900); }
+      if (S.study.seqs % 3 === 0) { S.cheese += 1; S.earned += 1; apGain(1); setTimeout(() => toast("¡3 historias ordenadas! +1 quesito"), 900); }
       save(); chime("hi"); render();
       say(`¡Muy bien! ${sq.s.map((x, k) => `${seqWords(sq.s.length, k)}, ${x[1].toLowerCase()}.`).join(" ")}`, true);
       $(".win")?.scrollIntoView({ block: "nearest", behavior: animOn() ? "smooth" : "auto" });
@@ -5419,9 +5440,10 @@ function renderNavidad() {
     body = `<h3 class="xm-h3">Mi lista (${x.items.length})</h3>
       <div class="xm-list">${mine || '<p class="small" style="margin:0">Toca los regalos de abajo para ponerlos en tu lista.</p>'}</div>
       <p class="small" style="margin:6px 0 0">Toca los ❤️ para decir cuánto lo quieres. ⬆️ lo sube en la lista.</p>
-      <h3 class="xm-h3">🎁 Elige regalos</h3>
+      <div class="xm-own"><label for="xOwn" class="xm-h3">✍️ Escribe un regalo</label><div class="row"><input id="xOwn" maxlength="40" autocomplete="off" enterkeyhint="done" placeholder="Tu regalo…"><button class="big-btn" data-xown>➕ Añadir</button></div></div>
+      <h3 class="xm-h3">🎁 O elige un dibujo</h3>
       <div class="xm-gal">${gal}</div>
-      <div class="xm-own"><label for="xOwn">✍️ Escribir otro regalo</label><div class="row"><input id="xOwn" maxlength="40" placeholder="Por ejemplo: un tractor rojo"><button class="big-btn" data-xown>Añadir</button></div></div>`;
+`;
   }
   return `${header()}
     <section class="card xmas" aria-labelledby="xmT">
@@ -5431,17 +5453,20 @@ function renderNavidad() {
       ${body}
     </section>`;
 }
-function xmAdd(e, t) {
+function xmAdd(e, t, typed) {
   const x = xmData();
   if (x.items.some((it) => it.t.toLowerCase() === t.toLowerCase())) { say(`${t} ya está en tu lista`, true); toast("Ya está en tu lista ✓"); return; }
   if (x.items.length >= XM_MAX) { say("Tu lista ya está llena. Quita uno para poner otro.", true); toast(`Máximo ${XM_MAX} regalos`); return; }
   x.items.push({ id: "x" + Date.now().toString(36) + Math.floor(Math.random() * 1000), e, t, h: 2 });
   useLog("🎄", `Pone en su lista de Navidad: ${t}`);
   save(); render(); chime("pop"); say(t, true);
+  if (typed) setTimeout(() => { const i = $("#xOwn"); if (i) i.focus(); }, 0);
 }
+// Escribir y pulsar Intro (o «Listo» en el teclado de la tablet) también lo añade
+document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target && e.target.id === "xOwn") { e.preventDefault(); xmClick({ xown: "" }); } });
 function xmClick(d) {
   if (d.xgift !== undefined) { const g = XM_GIFTS[+d.xgift]; if (g) xmAdd(g[0], g[1]); return true; }
-  if ("xown" in d) { const inp = $("#xOwn"), t = inp ? inp.value.trim().replace(/\s+/g, " ") : ""; if (!t) { say("Escribe el regalo primero", true); inp && inp.focus(); return true; } xmAdd("🎁", t.charAt(0).toUpperCase() + t.slice(1)); return true; }
+  if ("xown" in d) { const inp = $("#xOwn"), t = inp ? inp.value.trim().replace(/\s+/g, " ") : ""; if (!t) { say("Escribe el regalo primero", true); inp && inp.focus(); return true; } xmAdd("🎁", t.charAt(0).toUpperCase() + t.slice(1), true); return true; }
   if (d.xheart) { const it = xmData().items.find((i) => i.id === d.xheart); if (it) { it.h = it.h >= 3 ? 1 : it.h + 1; save(); render(); chime("hi"); say(["", "Lo quiero un poco", "Lo quiero bastante", "¡Lo quiero mucho!"][it.h], true); } return true; }
   if (d.xup) { const l = xmData().items, i = l.findIndex((it) => it.id === d.xup); if (i > 0) { [l[i - 1], l[i]] = [l[i], l[i - 1]]; save(); render(); } return true; }
   if (d.xdel) { const x = xmData(); if (XM.del === d.xdel) { const it = x.items.find((i) => i.id === d.xdel); x.items = x.items.filter((i) => i.id !== d.xdel); XM.del = null; save(); render(); if (it) say(`He quitado ${it.t}`, true); } else { XM.del = d.xdel; render(); say("¿Lo quito? Toca otra vez", true); setTimeout(() => { if (XM.del === d.xdel) { XM.del = null; if (view === "navidad") render(); } }, 3500); } return true; }
@@ -5449,6 +5474,111 @@ function xmClick(d) {
   if (d.xtab) { XM.tab = d.xtab; XM.del = null; render(); if (d.xtab === "letter") say("Mi carta", true); return true; }
   if ("xread" in d) { say(xmLetterText(xmData()), true); return true; }
   if ("xprint" in d) { try { window.print(); } catch {} return true; }
+  return false;
+}
+
+// =================== 📡 Ver su tablet desde el PC (repositorio PRIVADO de GitHub) ===================
+// Decidido con la familia el 12/12/2026: la tablet («Su tablet») envía cada hora una copia de sus datos a un repositorio
+// privado de GitHub; el PC («Mi PC») la lee y la enseña igual, solo para mirar (no guarda ni envía nada).
+// La clave (token de GitHub de UN solo repositorio) se guarda aparte (SYNC_KEY): no va en las copias ni en lo que se envía.
+// Las grabaciones de voz y los vídeos descargados no se envían (no están en S).
+const SYNC_KEY = "relojRaton.v1" + ".sync";
+const SYNC_REPO = "fjrodriguezcarballo-hue/reloj-del-raton-datos";
+const SYNC_FILE = SYNC_KEY.includes("PRUEBAS") ? "pruebas.json" : "nino.json";
+const SYNC_EVERY = 60 * 60 * 1000;
+function syncCfg() { try { return JSON.parse(localStorage.getItem(SYNC_KEY)) || {}; } catch { return {}; } }
+function syncSet(o) { const c = { ...syncCfg(), ...o }; try { localStorage.setItem(SYNC_KEY, JSON.stringify(c)); } catch {} return c; }
+// VIEW con var: save() lo mira y se puede llamar antes de llegar aquí
+var VIEW = null;
+let SYNC_BUSY = false, VIEW_T = null;
+const ghUrl = () => `https://api.github.com/repos/${SYNC_REPO}/contents/${SYNC_FILE}`;
+const ghHead = (t) => ({ Authorization: `Bearer ${t}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" });
+const b64 = (str) => { const by = new TextEncoder().encode(str); let bin = ""; for (let i = 0; i < by.length; i += 0x8000) bin += String.fromCharCode.apply(null, by.subarray(i, i + 0x8000)); return btoa(bin); };
+const whenTxt = (t) => { if (!t) return "nunca"; const d = new Date(t); return d.toLocaleString("es-ES", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); };
+async function syncSend(force) {
+  const c = syncCfg();
+  if (VIEW || c.role !== "send" || !c.token || SYNC_BUSY || navigator.onLine === false) return false;
+  if (!force && c.last && Date.now() - c.last < SYNC_EVERY) return false;
+  SYNC_BUSY = true;
+  try {
+    const { _transition, ...data } = S;
+    const body = JSON.stringify({ app: "reloj-del-raton", version: 1, sentAt: new Date().toISOString(), data });
+    let sha;
+    const g = await fetch(ghUrl(), { headers: ghHead(c.token), cache: "no-store" });
+    if (g.ok) sha = (await g.json()).sha; else if (g.status !== 404) throw new Error(g.status === 401 ? "la clave no vale" : g.status === 403 ? "la clave no tiene permiso" : "error " + g.status);
+    const p = await fetch(ghUrl(), { method: "PUT", headers: { ...ghHead(c.token), "Content-Type": "application/json" },
+      body: JSON.stringify({ message: `Tablet ${new Date().toLocaleString("es-ES")}`, content: b64(body), ...(sha ? { sha } : {}) }) });
+    if (!p.ok) throw new Error(p.status === 401 ? "la clave no vale" : p.status === 403 || p.status === 404 ? "la clave no tiene permiso para escribir" : "error " + p.status);
+    syncSet({ last: Date.now(), err: "" });
+    return true;
+  } catch (e) { syncSet({ err: e && e.message ? e.message : "sin conexión", errAt: Date.now() }); return false; }
+  finally { SYNC_BUSY = false; }
+}
+// Cada hora mientras la app está abierta, y al salir de ella si hace más de 10 minutos del último envío
+setInterval(() => syncSend(), 5 * 60 * 1000);
+setTimeout(() => syncSend(), 15000);
+document.addEventListener("visibilitychange", () => { if (document.hidden) { const c = syncCfg(); if (!c.last || Date.now() - c.last > 10 * 60 * 1000) syncSend(true); } });
+async function viewLoad(quiet) {
+  const c = syncCfg();
+  if (!c.token) { toast("Pon primero la clave de GitHub"); return; }
+  if (!quiet) toast("Buscando los datos de su tablet…");
+  try {
+    const r = await fetch(ghUrl(), { headers: { ...ghHead(c.token), Accept: "application/vnd.github.raw+json" }, cache: "no-store" });
+    if (r.status === 404) { toast("Su tablet todavía no ha enviado nada"); return; }
+    if (!r.ok) throw new Error(r.status === 401 ? "La clave no vale" : r.status === 403 ? "La clave no tiene permiso" : "Error " + r.status);
+    const o = JSON.parse(await r.text());
+    if (!o || o.app !== "reloj-del-raton" || !o.data) throw new Error("El archivo no es de El Reloj del Ratón");
+    const first = !VIEW;
+    VIEW = { at: o.sentAt };
+    S = load(JSON.stringify(o.data));
+    if (first) { adult = false; view = "hoy"; window.scrollTo(0, 0); }
+    clearInterval(VIEW_T); VIEW_T = setInterval(() => viewLoad(true), 10 * 60 * 1000);
+    render();
+    if (!quiet) toast("👀 Viendo su tablet");
+  } catch (e) { toast(e && e.message ? e.message : "No se pudo leer"); }
+}
+// Enlace para su tablet: la clave se pega UNA vez en el PC y el PC hace un enlace (la clave va después de #, que no
+// se envía a ningún servidor). Al abrirlo en su tablet se pregunta «¿Este aparato es su tablet?» antes de guardar nada.
+let SYNC_ASK = null;
+(function () {
+  const m = location.hash.match(/^#reloj-sync=([^&]+)/);
+  if (!m) return;
+  try { SYNC_ASK = decodeURIComponent(m[1]); } catch {}
+  try { history.replaceState(null, "", location.pathname + location.search); } catch {}
+})();
+const syncLink = (t) => `${location.origin}${location.pathname}#reloj-sync=${encodeURIComponent(t)}`;
+function syncAskBanda() {
+  return SYNC_ASK ? `<div class="view-banda" role="dialog" aria-label="Configurar envío"><span>📡 ¿Este aparato es <b>su tablet</b>? Si dices que sí, enviará sus datos cada hora a vuestro GitHub privado.</span><span class="row"><button class="soft-btn" data-syncyes>📱 Sí, es su tablet</button><button class="soft-btn" data-syncno>No</button></span></div>` : "";
+}
+function viewBanda() { return syncAskBanda() + (VIEW ? `<div class="view-banda" role="status"><span>👀 Viendo su tablet · datos de ${esc(whenTxt(VIEW.at))} · solo para mirar</span><span class="row"><button class="soft-btn" data-viewre>🔄 Actualizar</button><button class="soft-btn" data-viewexit>Salir</button></span></div>` : ""); }
+function syncHtml() {
+  const c = syncCfg(), role = c.role || "off";
+  const roles = [["send", "📱 Su tablet (envía cada hora)"], ["view", "💻 Mi PC (solo mira)"], ["off", "Apagado"]].map(([k, n]) => `<button class="soft-btn" aria-pressed="${role === k}" data-syncrole="${k}">${n}</button>`).join("");
+  const tok = c.token ? `<p class="small" style="margin:0">Clave puesta ✓ (…${esc(c.token.slice(-4))}) <button class="soft-btn" data-synctokdel>Quitar clave</button></p>` : `<label>Clave de GitHub (token de un solo repositorio)<input id="sSyncTok" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…"></label>`;
+  const st = role === "send" ? `<p class="small" style="margin:0">Último envío: <b>${esc(whenTxt(c.last))}</b>${c.err ? ` · ⚠️ ${esc(c.err)} (${esc(whenTxt(c.errAt))})` : ""}</p><div class="row"><button class="soft-btn" data-syncnow ${c.token ? "" : "disabled"}>📤 Enviar ahora</button></div>`
+    : role === "view" ? `<div class="row"><button class="big-btn" data-viewgo ${c.token ? "" : "disabled"}>👀 Ver su tablet</button>${c.token ? '<button class="soft-btn" data-synclink>📲 Enlace para su tablet</button>' : ""}</div>${c.token ? '<p class="small" style="margin:0">«📲 Enlace para su tablet» copia un enlace con la clave. Mándatelo (WhatsApp o correo) y ábrelo <b>en su tablet</b>: así no hay que escribir la clave allí. Ábrelo solo en su tablet.</p>' : ""}` : "";
+  return `<h3 style="margin:10px 0 0">📡 Ver su tablet desde el PC</h3>
+      <p class="small" style="margin:0">Su tablet envía cada hora (y al cerrar la app) una copia de sus datos a vuestro repositorio <b>privado</b> de GitHub «${esc(SYNC_REPO.split("/")[1])}». En el PC se ve exactamente lo mismo, solo para mirar. La voz grabada y los vídeos no se envían. La clave se guarda solo en este aparato y no va en las copias.</p>
+      <div class="row" style="flex-wrap:wrap;gap:8px"><span class="small">Este aparato es:</span>${roles}</div>
+      ${role !== "off" ? tok + st : ""}`;
+}
+function syncClick(d) {
+  if (d.syncrole) { syncSet({ role: d.syncrole }); render(); if (d.syncrole === "send") setTimeout(() => syncSend(true).then((ok) => { render(); if (ok) toast("📤 Enviado"); }), 300); return true; }
+  if ("synctokdel" in d) { syncSet({ token: "" }); render(); toast("Clave quitada"); return true; }
+  if ("syncnow" in d) { toast("Enviando…"); syncSend(true).then((ok) => { render(); toast(ok ? "📤 Enviado" : "⚠️ No se pudo enviar: " + (syncCfg().err || "")); }); return true; }
+  if ("synclink" in d) {
+    const url = syncLink(syncCfg().token || "");
+    const done = () => toast("📲 Enlace copiado. Mándatelo y ábrelo en su tablet");
+    if (navigator.share) navigator.share({ title: "Reloj del Ratón: configurar su tablet", url }).catch(() => { navigator.clipboard ? navigator.clipboard.writeText(url).then(done, () => toast("No se pudo copiar")) : toast("No se pudo copiar"); });
+    else if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, () => toast("No se pudo copiar"));
+    else toast("Este navegador no deja copiar");
+    return true;
+  }
+  if ("syncyes" in d) { syncSet({ token: SYNC_ASK, role: "send", last: 0, err: "" }); SYNC_ASK = null; render(); toast("📡 Lista: enviará cada hora"); setTimeout(() => syncSend(true).then((ok) => { if (adult) render(); toast(ok ? "📤 Primer envío hecho" : "⚠️ No se pudo enviar: " + (syncCfg().err || "")); }), 300); return true; }
+  if ("syncno" in d) { SYNC_ASK = null; render(); toast("No se ha guardado nada"); return true; }
+  if ("viewgo" in d) { viewLoad(); return true; }
+  if ("viewre" in d) { viewLoad(); return true; }
+  if ("viewexit" in d) { clearInterval(VIEW_T); location.reload(); return true; }
   return false;
 }
 
@@ -5556,7 +5686,7 @@ function phTile(i) {
     if (q.placed.length === 3) {
       q.solved = true; q.praise = praiseN(pick(PRAISE));
       const lang = S.lang.cur;
-      if (q.firstTry) { S.lang.hits[lang] = (S.lang.hits[lang] || 0) + 1; S.lang.pts = (S.lang.pts || 0) + 1; if (S.lang.pts % 5 === 0) { S.cheese += 1; S.earned += 1; songEarn(); useLog("⭐", `5 aciertos más en ${(useWhere() || ["la app"])[0]}`); setTimeout(() => toast("¡5 aciertos! +1 quesito"), 900); } save(); }
+      if (q.firstTry) { S.lang.hits[lang] = (S.lang.hits[lang] || 0) + 1; S.lang.pts = (S.lang.pts || 0) + 1; if (S.lang.pts % 5 === 0) { S.cheese += 1; S.earned += 1; apGain(1); songEarn(); useLog("⭐", `5 aciertos más en ${(useWhere() || ["la app"])[0]}`); setTimeout(() => toast("¡5 aciertos! +1 quesito"), 900); } save(); }
       chime("hi");
       render();
       speakText(phrase(q.who, q.what, lang).text, lang);
@@ -5659,6 +5789,7 @@ document.addEventListener("click", (e) => {
   if (vmClick(d)) return;
   if (d.view && VM && VM.open) vmClose();
   if (d.view || d.round) { PLAYREST = false; if (d.view) { if (MM) MM.open = false; ecStop(); if (EC) EC.open = false; } }
+  if (syncClick(d)) return;
   if (xmClick(d)) return;
   if (d.view) { adult = false; view = d.view; if (d.view === "navidad") { XM.tab = "list"; XM.del = null; } render(); window.scrollTo(0, 0); if (d.view === "geo" || d.view === "mates") { newStudyQ(d.view); render(); say(QS[d.view].say); return; }
     if (d.view === "idiomas") { newQ(); render(); say("Idiomas"); if (S.lang.mode === "oir") setTimeout(() => speakWord(Q.k), 900); return; } if (d.view === "aprender") { R = null; SQ = null; if (CG) { CG.running = false; CG.open = false; } }
@@ -5861,6 +5992,7 @@ document.addEventListener("change", (e) => {
     toast(e.target.checked ? "Sección encendida" : "Sección apagada: ya no la ve el niño");
     return;
   }
+  if (id === "sSyncTok") { const v = e.target.value.trim(); if (v) { syncSet({ token: v }); render(); toast("Clave guardada"); if (syncCfg().role === "send") syncSend(true).then((ok) => { render(); toast(ok ? "📤 Enviado" : "⚠️ " + (syncCfg().err || "No se pudo enviar")); }); } return; }
   if (id === "sName") S.name = e.target.value.trim();
   else if (id === "sActor") S.actor = e.target.value;
   else if (id === "sHard") S.settings.hardDay = e.target.checked;
@@ -5919,7 +6051,7 @@ document.addEventListener("submit", (e) => {
     render();
     toast("Vídeo añadido");
   } else if (e.target.id === "goalForm") {
-    S.goals.push({ id: "g" + Date.now(), title: $("#gTitle").value.trim(), e: $("#gE").value, goal: Number($("#gGoal").value) || 30, start: S.earned, by: S.actor });
+    S.goals.push({ id: "g" + Date.now(), title: $("#gTitle").value.trim(), e: $("#gE").value, goal: Number($("#gGoal").value) || 30, ...($("#gSrc").value === "aprender" ? { src: "aprender", start: S.apEarned || 0 } : { start: S.earned }), by: S.actor });
     save();
     render();
     toast("Premio añadido: lo verá como un remolque que se llena");
