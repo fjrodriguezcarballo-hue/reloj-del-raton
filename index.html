@@ -892,7 +892,7 @@ const navShown = (id) => id === "hoy" || (secOn(id) && !inAprender(id));
 const FEATS = ["langTopics", "langPhrases", "codeGame", "readGame", "feelGame", "seqGame"];
 const secOn = (id) => { const sec = SECTIONS.find((x) => x.id === id); if (!sec) return true; const v = S.settings.sections && S.settings.sections[id]; return v === undefined ? sec.on : !!v; };
 // Animales nuevos del granero: [id en la tienda, dibujo, nombre, sonido, frase, quesitos, tamaño, velocidad]
-const FARM_MORE = [["gallina","hen","Gallina","¡Coc, coc!","La gallina dice: ¡coc, coc!",4,1,0.5],["gallo","rooster","Gallo","¡Kikirikí!","El gallo dice: ¡kikirikí!",5,1,0.5],["pato","duck","Pato","¡Cuac!","El pato dice: ¡cuac, cuac!",4,1,0.45],["pavo","turkey","Pavo","¡Glu glu!","El pavo dice: ¡glu, glu!",5,1,0.4],["conejo","rabbit","Conejo","¡Hop hop!","El conejo salta: ¡hop, hop!",4,0.95,0.7],["cabra","goat","Cabra","¡Meee!","La cabra dice: ¡meee!",6,1,0.45],["perro","dog","Perro","¡Guau!","El perro dice: ¡guau, guau!",6,1,0.6],["gato","cat","Gato","¡Miau!","El gato dice: ¡miau!",5,1,0.45],["burro","donkey","Burro","¡Iii-aaa!","El burro dice: ¡iii-aaa!",7,0.95,0.35],["rana","frog","Rana","¡Croac!","La rana dice: ¡croac, croac!",3,1,0.5],["tortuga","turtle","Tortuga","¡Hola!","La tortuga va despacito, despacito.",4,1,0.12],["buho","owl","Búho","¡Uh, uh!","El búho dice: ¡uh, uh!",5,1,0.3],["pinguino","penguin","Pingüino","¡Cuac!","El pingüino camina así, de lado a lado.",7,1,0.3],["zorro","fox","Zorro","¡Yip yip!","El zorro dice: ¡yip, yip!",7,1,0.6],["mono","monkey","Mono","¡U-u-a-a!","El mono dice: ¡u, u, a, a!",8,1,0.5],["cebra","zebra","Cebra","¡Hiii!","La cebra tiene rayas blancas y negras.",9,1,0.5],["oso","bear","Oso","¡Grrr!","El oso dice: ¡grrr!",9,1,0.3],["leon","lion","León","¡Roaar!","El león dice: ¡roaar!",10,1,0.4],["hipo","hippo","Hipopótamo","¡Ñam!","El hipopótamo abre la boca: ¡ñam!",10,1,0.25],["jirafa","giraffe","Jirafa","¡Hola, desde aquí arriba!","La jirafa tiene el cuello muy largo.",12,0.9,0.35]];
+const FARM_MORE = [["gallina","hen","Gallina","¡Coc, coc!","La gallina dice: ¡coc, coc!",4,1,0.5],["gallo","rooster","Gallo","¡Kikirikí!","El gallo dice: ¡kikirikí!",5,1,0.5],["pato","duck","Pato","¡Cuac!","El pato dice: ¡cuac, cuac!",4,1,0.45],["pavo","turkey","Pavo","¡Glu glu!","El pavo dice: ¡glu, glu!",5,1,0.4],["conejo","rabbit","Conejo","¡Hop hop!","El conejo salta: ¡hop, hop!",4,0.95,0.7],["cabra","goat","Cabra","¡Meee!","La cabra dice: ¡meee!",6,1,0.45],["perro","dog","Perro","¡Guau!","El perro dice: ¡guau, guau!",6,1,0.6],["gato","cat","Gato","¡Miau!","El gato dice: ¡miau!",5,1,0.45],["burro","donkey","Burro","¡Iii-aaa!","El burro dice: ¡iii-aaa!",7,0.95,0.35],["rana","frog","Rana","¡Croac!","La rana dice: ¡croac, croac!",3,1,0.5],["tortuga","turtle","Tortuga","¡Hola!","La tortuga va despacito, despacito.",4,1,0.12],["buho","owl","Búho","¡Uh, uh!","El búho dice: ¡uh, uh!",5,1,0.3],["pinguino","penguin","Pingüino","¡Cuac!","El pingüino camina así, de lado a lado.",7,1,0.3],["zorro","fox","Zorro","¡Yip yip!","El zorro dice: ¡yip, yip!",7,1,0.6],["mono","monkey","Mono","¡U-u-a-a!","El mono dice: ¡u, u, a, a!",8,1,0.5],["cebra","zebra","Cebra","¡Hiii!","La cebra tiene rayas blancas y negras.",9,1,0.5],["oso","bear","Oso","¡Grrr!","El oso dice: ¡grrr!",9,1,0.3],["leon","lion","León","¡Roaar!","El león dice: ¡roaar!",10,1,0.4],["hipo","hippo","Hipopótamo","¡Ñam!","El hipopótamo abre la boca: ¡ñam!",10,1,0.25],["jirafa","giraffe","Jirafa","¡Hola, desde aquí arriba!","La jirafa tiene el cuello muy largo.",12,0.9,0.35],["capibara","capybara","Capibara","¡Iii, iii!","La capibara está muy tranquila. ¡Y lleva una mandarina en la cabeza!",8,1,0.22]];
 function seed() {
   return {
     v: 1, reset: RESET, name: "", actor: "Mamá",
@@ -1569,6 +1569,21 @@ const ART = {
       <path d="M-7 -46 C-7 -54 0 -52 1 -48 C2 -52 9 -54 9 -46 C11 -40 6 -34 1 -34 C-4 -34 -9 -40 -7 -46z" fill="#e9c9a3"/>
       ${eye(-3, -46, 0.85)}${eye(5, -46, 0.85)}${smile(1, -39.5, 0.8)}${blush(-5.5, -40, 0.5)}${blush(7.5, -40, 0.5)}
     </g>`,
+  capybara: () => `
+    ${shade(30, 7)}
+    ${leg("legB1", -22, -14, 9, "#8a5a36")}${leg("legF1", 10, -14, 9, "#8a5a36")}
+    <ellipse cx="-4" cy="-28" rx="29" ry="17" fill="#a8754a" ${ol()}/>
+    <ellipse cx="-6" cy="-19" rx="17" ry="5" fill="#b98a5e"/>
+    ${leg("legB2", -16, -14, 10, "#a8754a")}${leg("legF2", 16, -14, 10, "#a8754a")}
+    <g data-part="head" data-pivot="16 -34">
+      <circle cx="15" cy="-53" r="4.2" fill="#8a5a36" ${ol(1.4)}/>
+      <rect x="9" y="-56" width="36" height="26" rx="12" fill="#b07d50" ${ol()}/>
+      <rect x="33" y="-50" width="15" height="19" rx="7" fill="#8f6040" ${ol(1.6)}/>
+      <ellipse cx="44" cy="-45" rx="1.6" ry="1.2" fill="#3a2a22"/>
+      ${eye(26, -47, 1)}${blush(27, -37, 0.8)}
+      <path d="M38 -35 q3 2 6 0" stroke="#2b2230" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+      <circle cx="26" cy="-61" r="6" fill="#f39a3a" ${ol(1.4)}/><path d="M26 -67 q4 -4 7 -1 q-3 3 -7 1z" fill="#6f9e5a" ${ol(1)}/>
+    </g>`,
   hippo: () => `
     ${shade(32, 7)}
     <g data-part="tail" data-pivot="-32 -32"><path d="M-32 -32 l-6 4 l5 2z" fill="#a99ec0" ${ol(1.3)}/></g>
@@ -1701,7 +1716,7 @@ const SAYS = { elephant: "Tu elefante dice: ¡tuuu!", mama: "Mamá elefante dice
 for (const [, k, , , f] of FARM_MORE) SAYS[k] = f;
 // Por dónde pasean (pradera), vuelta del tractor al huerto (empieza y acaba en su sitio de aparcar) y dónde está el reloj
 const PECK = new Set(["chick", "hen", "rooster", "duck", "turkey"]); // picotean el suelo cuando están quietos
-const LIFT = { horse: 100, donkey: 100, zebra: 100, giraffe: 155, hippo: 70, bear: 75, lion: 70 };
+const LIFT = { capybara: 78, horse: 100, donkey: 100, zebra: 100, giraffe: 155, hippo: 70, bear: 75, lion: 70 };
 // La granja crece con los animales: hasta 8, 10 baldosas de fondo; hasta 15, 13; con más, 16.
 // FH = largo del prado (eje y). El trozo nuevo es todo prado, delante a la izquierda.
 let FH = 10;
@@ -2696,6 +2711,22 @@ function f3Zoo(T, mats) {
       tail.add(tube([[0, 0, 0], [-0.18, -0.1, 0], [-0.26, 0.12, 0]], 0.03, B, false), mk("s", Mn, [0.07, 0.1, 0.07], [-0.27, 0.17, 0]));
       return A;
     },
+    capybara() {
+      const B = "#a8754a", Dk = "#8a5a36", Sn = "#7a5034", g = new T.Group(), A = { g, legs: [], h: 1.2 };
+      g.add(mk("s", B, [0.55, 0.36, 0.36], [-0.08, 0.52, 0]));
+      for (const [x, z, i] of [[0.24, 0.2, 0], [0.24, -0.2, 1], [-0.38, 0.2, 1], [-0.38, -0.2, 0]]) A.legs.push(leg(g, x, z, 0.3, 0.12, Dk, null, i));
+      const head = pivot(g, 0.36, 0.74); A.head = head;
+      const HC = [0.1, 0.04, 0], HR = [0.32, 0.22, 0.22];
+      head.add(mk("s", B, HR, HC));
+      const MC = [0.34, -0.02, 0], MR = [0.15, 0.17, 0.18];
+      head.add(mk("s", Sn, MR, MC));
+      for (const s of [-1, 1]) { head.add(mk("s", Dk, [0.06, 0.06, 0.04], [-0.06, 0.22, 0.13 * s])); head.add(mk("e", "#3a2a22", [0.02, 0.025, 0.02], [0.48, 0.05, 0.06 * s])); }
+      eyes(head, HC, HR, 0.36, 0.42, 0.055, 0.07);
+      cheeks(head, MC, MR, 0.75, 0.0, 0.05);
+      head.add(mk("s", "#f39a3a", 0.1, [0.04, 0.32, 0]));
+      head.add(mk("s", "#6f9e5a", [0.06, 0.02, 0.035], [0.07, 0.42, 0.02], [0, 0, 0.5]));
+      return A;
+    },
     hippo() {
       const B = "#a99ec0", Lt = "#bdb3d4", g = new T.Group(), A = { g, legs: [], h: 1.35 };
       g.add(mk("s", B, [0.62, 0.44, 0.44], [-0.08, 0.62, 0]));
@@ -3573,7 +3604,7 @@ function pickWordQ(last, l = lvOf("idiomas")) {
 }
 const WKEYS = ANIMAL_KEYS;
 const PIC_VB = { chick: "-26 -44 52 47", sheep: "-38 -60 80 66", pig: "-38 -60 82 66", hen: "-30 -52 62 56", rooster: "-34 -62 66 66", duck: "-30 -44 62 48", turkey: "-40 -70 70 74", rabbit: "-26 -62 52 66", goat: "-32 -70 68 74", dog: "-36 -66 76 70", cat: "-32 -62 72 66",
-  donkey: "-50 -100 112 106", zebra: "-50 -92 112 98", giraffe: "-42 -146 100 152", lion: "-48 -70 98 74", bear: "-34 -72 80 76", monkey: "-32 -60 52 64", hippo: "-38 -62 90 66", frog: "-28 -42 56 46", turtle: "-30 -30 62 34", penguin: "-24 -54 48 58", owl: "-22 -58 44 62", fox: "-52 -66 96 70" };
+  donkey: "-50 -100 112 106", zebra: "-50 -92 112 98", giraffe: "-42 -146 100 152", lion: "-48 -70 98 74", bear: "-34 -72 80 76", monkey: "-32 -60 52 64", hippo: "-38 -62 90 66", capybara: "-36 -72 88 76", frog: "-28 -42 56 46", turtle: "-30 -30 62 34", penguin: "-24 -54 48 58", owl: "-22 -58 44 62", fox: "-52 -66 96 70" };
 
 // ---------- Caras de personas para las emociones (para aprender a reconocer expresiones en caras reales)
 // Varias personas distintas: así reconoce la emoción en cualquier cara, no solo en un dibujo.
