@@ -719,7 +719,7 @@ body.no-anim *, body.no-anim *::before, body.no-anim *::after { animation: none 
   <button data-view="geo"><span class="i">🗺️</span>Geografía</button>
   <button data-view="mates"><span class="i">🔢</span>Mates</button>
   <button data-view="premios"><span class="i">🎁</span>Mis premios</button>
-  <button class="adult" id="adultBtn" title="Mantén pulsado para entrar" aria-label="Adultos: mantén pulsado para entrar"><span class="i">🔒</span></button>
+  <button class="adult" id="adultBtn" title="Toca para entrar (pide el PIN)" aria-label="Adultos: toca para entrar (pide el PIN)"><span class="i">🔒</span></button>
 </nav>
 <div id="layer"></div>
 <div id="tour"></div>
@@ -6064,18 +6064,10 @@ document.addEventListener("submit", (e) => {
   }
 });
 
-// Entrar al panel de adultos: mantener pulsado (para que el niño no entre sin querer)
+// Entrar al panel de adultos: un toque en el candado abre el PIN (el PIN es lo que impide que el niño entre)
 (() => {
   const btn = $("#adultBtn");
-  let t;
-  const gate = () => pinOpen(S.settings.pin ? "enter" : "new");
-  const start = () => { t = setTimeout(gate, 900); };
-  const stop = () => clearTimeout(t);
-  btn.addEventListener("pointerdown", start);
-  btn.addEventListener("pointerup", stop);
-  btn.addEventListener("pointerleave", stop);
-  btn.addEventListener("click", () => { if (!adult) toast("Mantén pulsado el candado para entrar como adulto"); });
-  btn.addEventListener("keydown", (e) => { if (e.key === "Enter" && !adult) { e.preventDefault(); gate(); } });
+  btn.addEventListener("click", () => { if (!adult && !pinS) pinOpen(S.settings.pin ? "enter" : "new"); });
 })();
 
 document.addEventListener("keydown", (e) => {
@@ -6102,7 +6094,7 @@ const TOUR = [
   { sel: '#nav [data-view="geo"]', t: "🗺️ Geografía", d: "Capitales, continentes, banderas y animales del mundo. Las preguntas no se acaban nunca y fallar no tiene castigo." },
   { sel: '#nav [data-view="mates"]', t: "🔢 Mates", d: "Contar, sumar, restar, series y la hora, con dibujos. Cada 5 aciertos a la primera, un quesito." },
   { sel: '#nav [data-view="premios"]', t: "🎁 Mis premios", d: "Premios del mundo real que eligen los adultos. Se ven como un remolque que se llena de quesitos." },
-  { sel: "#adultBtn", t: "🔒 Adultos", d: "Mantén pulsado el candado y escribe el PIN (de fábrica: 5678). Ahí se crean tareas y premios, se ven los avances y se cambia el PIN." },
+  { sel: "#adultBtn", t: "🔒 Adultos", d: "Toca el candado y escribe el PIN (de fábrica: 5678). Ahí se crean tareas y premios, se ven los avances y se cambia el PIN." },
   { sel: "", t: "¡Listo! 🎉", d: "Si quieres volver a ver esta guía, está en Adultos › Ajustes › «Ver la guía otra vez»." },
 ];
 let tourI = -1, TOUR_ON = TOUR;
